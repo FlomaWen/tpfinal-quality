@@ -18,6 +18,11 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import static com.florian.tpfinal_quality.order.domain.OrderFakes.createOrder;
+import static com.florian.tpfinal_quality.order.domain.OrderFakes.createOrderLine;
+import static com.florian.tpfinal_quality.order.domain.OrderFakes.createOrderLineRequest;
+import static com.florian.tpfinal_quality.order.domain.OrderFakes.createOrderRequest;
+import static com.florian.tpfinal_quality.product.domain.ProductFakes.createProduct;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -37,22 +42,11 @@ class OrderServiceTest {
     @Test
     void createOrder_ShouldCreateOrderWithLines() {
         // Given
-        Product product = Product.builder()
-                .id(1L)
-                .title("Laptop")
-                .price(new BigDecimal("1500.00"))
-                .stock(10)
-                .build();
-
-        OrderLineRequest lineRequest = new OrderLineRequest(1L, 2);
-        CreateOrderRequest request = new CreateOrderRequest(List.of(lineRequest));
-
-        Order savedOrder = Order.builder()
-                .id(1L)
-                .status(OrderStatus.CART)
-                .lines(new ArrayList<>())
-                .createdAt(LocalDateTime.now())
-                .build();
+        Product product = createProduct(1L, "Laptop", "High performance laptop", new BigDecimal("1500.00"), 1L, 5);
+        OrderLineRequest lineRequest = createOrderLineRequest(1L, 2);
+        CreateOrderRequest request = createOrderRequest(List.of(lineRequest));
+        OrderLine line = createOrderLine(1L, 2, new BigDecimal("1500.00"));
+        Order savedOrder = createOrder(List.of(line), OrderStatus.CART, LocalDateTime.now());
 
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         when(orderRepository.save(any(Order.class))).thenReturn(savedOrder);
@@ -70,8 +64,8 @@ class OrderServiceTest {
     @Test
     void createOrder_ShouldThrowException_WhenProductNotFound() {
         // Given
-        OrderLineRequest lineRequest = new OrderLineRequest(999L, 2);
-        CreateOrderRequest request = new CreateOrderRequest(List.of(lineRequest));
+        OrderLineRequest lineRequest = createOrderLineRequest(999L, 2);
+        CreateOrderRequest request = createOrderRequest(List.of(lineRequest));
 
         when(productRepository.findById(999L)).thenReturn(Optional.empty());
 
@@ -89,15 +83,9 @@ class OrderServiceTest {
     @Test
     void createOrder_ShouldThrowException_WhenNotEnoughStock() {
         // Given
-        Product product = Product.builder()
-                .id(1L)
-                .title("Laptop")
-                .price(new BigDecimal("1500.00"))
-                .stock(1)
-                .build();
-
-        OrderLineRequest lineRequest = new OrderLineRequest(1L, 5);
-        CreateOrderRequest request = new CreateOrderRequest(List.of(lineRequest));
+        Product product = createProduct(1L, "Laptop", "High performance laptop", new BigDecimal("1500.00"), 1L, 1);
+        OrderLineRequest lineRequest = createOrderLineRequest(1L, 5);
+        CreateOrderRequest request = createOrderRequest(List.of(lineRequest));
 
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
 
@@ -114,19 +102,9 @@ class OrderServiceTest {
     @Test
     void addProductToOrder_ShouldAddProductToExistingOrder() {
         // Given
-        Product product = Product.builder()
-                .id(2L)
-                .title("Mouse")
-                .price(new BigDecimal("25.00"))
-                .stock(50)
-                .build();
-
-        Order existingOrder = Order.builder()
-                .id(1L)
-                .status(OrderStatus.CART)
-                .lines(new ArrayList<>())
-                .createdAt(LocalDateTime.now())
-                .build();
+        Product product = createProduct(2L, "Mouse", "Wireless mouse", new BigDecimal("25.00"), 1L, 50);
+        OrderLine initialLine = createOrderLine(1L, 1, new BigDecimal("100.00"));
+        Order existingOrder = createOrder(new ArrayList<>(List.of(initialLine)), OrderStatus.CART, LocalDateTime.now());
 
         AddProductToOrderRequest request = new AddProductToOrderRequest(2L, 1);
 
@@ -163,12 +141,8 @@ class OrderServiceTest {
     @Test
     void getOrder_ShouldReturnOrder_WhenOrderExists() {
         // Given
-        Order order = Order.builder()
-                .id(1L)
-                .status(OrderStatus.CART)
-                .lines(new ArrayList<>())
-                .createdAt(LocalDateTime.now())
-                .build();
+        OrderLine line = createOrderLine(1L, 1, new BigDecimal("100.00"));
+        Order order = createOrder(List.of(line), OrderStatus.CART, LocalDateTime.now());
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
 
@@ -198,9 +172,11 @@ class OrderServiceTest {
     @Test
     void getAllOrders_ShouldReturnAllOrders() {
         // Given
+        OrderLine line1 = createOrderLine(1L, 1, new BigDecimal("100.00"));
+        OrderLine line2 = createOrderLine(2L, 1, new BigDecimal("200.00"));
         List<Order> orders = Arrays.asList(
-                Order.builder().id(1L).status(OrderStatus.CART).lines(new ArrayList<>()).createdAt(LocalDateTime.now()).build(),
-                Order.builder().id(2L).status(OrderStatus.PAID).lines(new ArrayList<>()).createdAt(LocalDateTime.now()).build()
+                createOrder(List.of(line1), OrderStatus.CART, LocalDateTime.now()),
+                createOrder(List.of(line2), OrderStatus.PAID, LocalDateTime.now())
         );
 
         when(orderRepository.findAll()).thenReturn(orders);
@@ -217,25 +193,9 @@ class OrderServiceTest {
     @Test
     void payOrder_ShouldPayOrderAndDecrementStock() {
         // Given
-        Product product = Product.builder()
-                .id(1L)
-                .title("Laptop")
-                .price(new BigDecimal("1500.00"))
-                .stock(10)
-                .build();
-
-        OrderLine line = OrderLine.builder()
-                .productId(1L)
-                .quantity(2)
-                .unitPrice(new BigDecimal("1500.00"))
-                .build();
-
-        Order order = Order.builder()
-                .id(1L)
-                .status(OrderStatus.CART)
-                .lines(new ArrayList<>(List.of(line)))
-                .createdAt(LocalDateTime.now())
-                .build();
+        Product product = createProduct(1L, "Laptop", "High performance laptop", new BigDecimal("1500.00"), 1L, 10);
+        OrderLine line = createOrderLine(1L, 2, new BigDecimal("1500.00"));
+        Order order = createOrder(new ArrayList<>(List.of(line)), OrderStatus.CART, LocalDateTime.now());
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
@@ -256,25 +216,9 @@ class OrderServiceTest {
     @Test
     void payOrder_ShouldThrowException_WhenNotEnoughStock() {
         // Given
-        Product product = Product.builder()
-                .id(1L)
-                .title("Laptop")
-                .price(new BigDecimal("1500.00"))
-                .stock(1)
-                .build();
-
-        OrderLine line = OrderLine.builder()
-                .productId(1L)
-                .quantity(5)
-                .unitPrice(new BigDecimal("1500.00"))
-                .build();
-
-        Order order = Order.builder()
-                .id(1L)
-                .status(OrderStatus.CART)
-                .lines(List.of(line))
-                .createdAt(LocalDateTime.now())
-                .build();
+        Product product = createProduct(1L, "Laptop", "High performance laptop", new BigDecimal("1500.00"), 1L, 1);
+        OrderLine line = createOrderLine(1L, 2, new BigDecimal("1500.00"));
+        Order order = createOrder(List.of(line), OrderStatus.CART, LocalDateTime.now());
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
@@ -292,12 +236,8 @@ class OrderServiceTest {
     @Test
     void cancelOrder_ShouldCancelOrder() {
         // Given
-        Order order = Order.builder()
-                .id(1L)
-                .status(OrderStatus.CART)
-                .lines(new ArrayList<>())
-                .createdAt(LocalDateTime.now())
-                .build();
+        OrderLine line = createOrderLine(1L, 1, new BigDecimal("100.00"));
+        Order order = createOrder(List.of(line), OrderStatus.CART, LocalDateTime.now());
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(orderRepository.save(any(Order.class))).thenReturn(order);
@@ -314,13 +254,8 @@ class OrderServiceTest {
     @Test
     void shipOrder_ShouldShipOrder() {
         // Given
-        Order order = Order.builder()
-                .id(1L)
-                .status(OrderStatus.PAID)
-                .lines(new ArrayList<>())
-                .createdAt(LocalDateTime.now())
-                .payedAt(LocalDateTime.now())
-                .build();
+        OrderLine line = createOrderLine(1L, 1, new BigDecimal("100.00"));
+        Order order = createOrder(List.of(line), OrderStatus.PAID, LocalDateTime.now());
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
         when(orderRepository.save(any(Order.class))).thenReturn(order);
@@ -337,11 +272,8 @@ class OrderServiceTest {
     @Test
     void deleteOrder_ShouldDeleteOrder_WhenOrderExists() {
         // Given
-        Order order = Order.builder()
-                .id(1L)
-                .status(OrderStatus.CART)
-                .lines(new ArrayList<>())
-                .build();
+        OrderLine line = createOrderLine(1L, 1, new BigDecimal("100.00"));
+        Order order = createOrder(List.of(line), OrderStatus.CART, LocalDateTime.now());
 
         when(orderRepository.findById(1L)).thenReturn(Optional.of(order));
         doNothing().when(orderRepository).deleteById(1L);
@@ -370,4 +302,3 @@ class OrderServiceTest {
         verify(orderRepository, never()).deleteById(any());
     }
 }
-

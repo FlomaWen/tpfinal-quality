@@ -7,9 +7,13 @@ import com.florian.tpfinal_quality.category.domain.CategoryService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.coyote.Response;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 @Slf4j
@@ -22,28 +26,38 @@ public class CategoryController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Category create(@Valid @RequestBody CategoryRequest request) {
+    public ResponseEntity<Category> create(@Valid @RequestBody CategoryRequest request) {
         log.info("CREATION CATEGORY: {}", request);
-        return categoryService.createCategory(request);
+        final var category = categoryService.createCategory(request);
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(category.getId())
+                .toUri();
+
+        return ResponseEntity.created(location).body(category);
     }
 
     @GetMapping("/{id}")
-    public Category getById(@PathVariable Long id) {
+    public ResponseEntity<Category> getById(@PathVariable Long id) {
         log.info("GET CATEGORY BY ID: {}", id);
-        return categoryService.getCategory(id);
+        final var category = categoryService.getCategory(id);
+        return ResponseEntity.ok().body(category);
     }
 
     @GetMapping
-    public List<Category> getAll() {
+    public ResponseEntity<List<Category>> getAll() {
         log.info("GET ALL CATEGORIES");
-        return categoryService.getAllCategories();
+        final var listCategories = categoryService.getAllCategories();
+        return ResponseEntity.ok().body(listCategories);
     }
 
     @PatchMapping("/{id}")
-    public Category patch(@PathVariable Long id,
-                         @Valid @RequestBody CategoryPatchRequest request) {
+    public ResponseEntity<Category> patch(@PathVariable Long id,
+                                   @Valid @RequestBody CategoryPatchRequest request) {
         log.info("PATCH CATEGORY ID: {}, DATA: {}", id, request);
-        return categoryService.patchCategory(id, request);
+        final var category = categoryService.getCategory(id);
+        return ResponseEntity.ok().body(category);
     }
 
     @DeleteMapping("/{id}")

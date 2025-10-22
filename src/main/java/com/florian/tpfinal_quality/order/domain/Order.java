@@ -10,14 +10,13 @@ import java.util.List;
 
 @Getter
 public class Order {
-    private Long id;
+    private final Long id;
     private final LocalDateTime createdAt;
     private OrderStatus status;
     private final List<OrderLine> lines;
     private LocalDateTime paidAt;
     private LocalDateTime canceledAt;
     private LocalDateTime shippedAt;
-
     @Builder
     public Order(Long id, LocalDateTime createdAt, OrderStatus status, List<OrderLine> lines,
                  LocalDateTime paidAt, LocalDateTime canceledAt, LocalDateTime shippedAt) {
@@ -90,4 +89,3 @@ public class Order {
         this.shippedAt = LocalDateTime.now();
     }
 }
-

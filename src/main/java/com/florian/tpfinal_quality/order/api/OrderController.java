@@ -8,8 +8,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 @Slf4j
@@ -22,46 +25,59 @@ public class OrderController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Order create(@Valid @RequestBody CreateOrderRequest request) {
+    public ResponseEntity<Order> create(@Valid @RequestBody CreateOrderRequest request) {
         log.info("CREATION ORDER: {}", request);
-        return orderService.createOrder(request);
+
+        final var order = orderService.createOrder(request);
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(order.getId())
+                .toUri();
+        return ResponseEntity.created(location).body(order);
     }
 
     @PostMapping("/{id}/products")
-    public Order addProduct(@PathVariable Long id,
+    public ResponseEntity<Order> addProduct(@PathVariable Long id,
                            @Valid @RequestBody AddProductToOrderRequest request) {
         log.info("ADD PRODUCT TO ORDER {}: {}", id, request);
-        return orderService.addProductToOrder(id, request);
+        final var order = orderService.addProductToOrder(id, request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(order);
     }
 
     @GetMapping("/{id}")
-    public Order getById(@PathVariable Long id) {
+    public ResponseEntity<Order> getById(@PathVariable Long id) {
         log.info("GET ORDER BY ID: {}", id);
-        return orderService.getOrder(id);
+        final var order = orderService.getOrder(id);
+        return ResponseEntity.ok(order);
     }
 
     @GetMapping
-    public List<Order> getAll() {
+    public ResponseEntity<List<Order>> getAll() {
         log.info("GET ALL ORDERS");
-        return orderService.getAllOrders();
+        final var order = orderService.getAllOrders();
+        return ResponseEntity.ok(order);
     }
 
     @PostMapping("/{id}/pay")
-    public Order pay(@PathVariable Long id) {
+    public ResponseEntity<Order> pay(@PathVariable Long id) {
         log.info("PAY ORDER: {}", id);
-        return orderService.payOrder(id);
+        final var order = orderService.payOrder(id);
+        return ResponseEntity.ok(order);
     }
 
     @PostMapping("/{id}/cancel")
-    public Order cancel(@PathVariable Long id) {
+    public ResponseEntity<Order> cancel(@PathVariable Long id) {
         log.info("CANCEL ORDER: {}", id);
-        return orderService.cancelOrder(id);
+        final var order = orderService.cancelOrder(id);
+        return ResponseEntity.ok(order);
     }
 
     @PostMapping("/{id}/ship")
-    public Order ship(@PathVariable Long id) {
+    public ResponseEntity<Order> ship(@PathVariable Long id) {
         log.info("SHIP ORDER: {}", id);
-        return orderService.shipOrder(id);
+        final var order = orderService.shipOrder(id);
+        return ResponseEntity.ok(order);
     }
 
     @DeleteMapping("/{id}")

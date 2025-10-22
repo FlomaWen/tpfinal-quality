@@ -8,10 +8,10 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import static com.florian.tpfinal_quality.category.domain.CategoryFakes.createCategory;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -30,17 +30,15 @@ class CategoryServiceTest {
         // Given
         CategoryRequest request = new CategoryRequest(
                 "Electronics",
-                "Electronic devices and accessories",
+                "Description valide pour test",
                 "#FF5733"
         );
-
         Category savedCategory = Category.builder()
                 .id(1L)
-                .title("Electronics")
-                .description("Electronic devices and accessories")
-                .color("#FF5733")
+                .title(request.getTitle())
+                .description(request.getDescription())
+                .color(request.getColor())
                 .build();
-
         when(categoryRepository.save(any(Category.class))).thenReturn(savedCategory);
 
         // When
@@ -56,18 +54,10 @@ class CategoryServiceTest {
     @Test
     void getCategory_ShouldReturnCategory_WhenCategoryExists() {
         // Given
-        Category category = Category.builder()
-                .id(1L)
-                .title("Electronics")
-                .description("Electronic devices")
-                .color("#FF5733")
-                .build();
-
+        Category category = createCategory(1L, "Electronics");
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
-
         // When
         Category result = categoryService.getCategory(1L);
-
         // Then
         assertNotNull(result);
         assertEquals(1L, result.getId());
@@ -93,16 +83,13 @@ class CategoryServiceTest {
     @Test
     void getAllCategories_ShouldReturnAllCategories() {
         // Given
-        List<Category> categories = Arrays.asList(
-                Category.builder().id(1L).title("Electronics").description("Desc1").color("#FF5733").build(),
-                Category.builder().id(2L).title("Books").description("Desc2").color("#33FF57").build()
+        List<Category> categories = List.of(
+                createCategory(1L, "Electronics"),
+                createCategory(2L, "Books")
         );
-
         when(categoryRepository.findAll()).thenReturn(categories);
-
         // When
         List<Category> result = categoryService.getAllCategories();
-
         // Then
         assertNotNull(result);
         assertEquals(2, result.size());
@@ -114,33 +101,23 @@ class CategoryServiceTest {
     @Test
     void patchCategory_ShouldUpdateOnlyProvidedFields() {
         // Given
-        Category existingCategory = Category.builder()
-                .id(1L)
-                .title("Electronics")
-                .description("Old description")
-                .color("#FF5733")
-                .build();
-
+        Category existingCategory = createCategory(1L, "Electronics");
         CategoryPatchRequest request = new CategoryPatchRequest();
         request.setColor("#00FF00");
-
         Category updatedCategory = Category.builder()
                 .id(1L)
-                .title("Electronics")
-                .description("Old description")
-                .color("#00FF00")
+                .title(existingCategory.getTitle())
+                .description(existingCategory.getDescription())
+                .color(request.getColor())
                 .build();
-
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(existingCategory));
         when(categoryRepository.save(any(Category.class))).thenReturn(updatedCategory);
-
         // When
         Category result = categoryService.patchCategory(1L, request);
-
         // Then
         assertNotNull(result);
         assertEquals("#00FF00", result.getColor());
-        assertEquals("Electronics", result.getTitle()); // Unchanged
+        assertEquals("Electronics", result.getTitle());
         verify(categoryRepository, times(1)).findById(1L);
         verify(categoryRepository, times(1)).save(any(Category.class));
     }
@@ -167,19 +144,11 @@ class CategoryServiceTest {
     @Test
     void deleteCategory_ShouldDeleteCategory_WhenCategoryExists() {
         // Given
-        Category category = Category.builder()
-                .id(1L)
-                .title("Electronics")
-                .description("Desc")
-                .color("#FF5733")
-                .build();
-
+        Category category = createCategory(1L, "Electronics");
         when(categoryRepository.findById(1L)).thenReturn(Optional.of(category));
         doNothing().when(categoryRepository).deleteById(1L);
-
         // When
         categoryService.deleteCategory(1L);
-
         // Then
         verify(categoryRepository, times(1)).findById(1L);
         verify(categoryRepository, times(1)).deleteById(1L);
@@ -201,4 +170,3 @@ class CategoryServiceTest {
         verify(categoryRepository, never()).deleteById(any());
     }
 }
-

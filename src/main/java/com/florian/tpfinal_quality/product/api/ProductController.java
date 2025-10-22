@@ -8,8 +8,11 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import java.net.URI;
 import java.util.List;
 
 @Slf4j
@@ -22,28 +25,37 @@ public class ProductController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Product create(@Valid @RequestBody ProductRequest request) {
+    public ResponseEntity<Product> create(@Valid @RequestBody ProductRequest request) {
         log.info("CREATION PRODUCT: {}", request);
-        return productService.createProduct(request);
+        final var product = productService.createProduct(request);
+        URI location = ServletUriComponentsBuilder
+                .fromCurrentRequest()
+                .path("/{id}")
+                .buildAndExpand(product.getId())
+                .toUri();
+        return ResponseEntity.created(location).body(product);
     }
 
     @GetMapping("/{id}")
-    public Product getById(@PathVariable Long id) {
+    public ResponseEntity<Product> getById(@PathVariable Long id) {
         log.info("GET PRODUCT BY ID: {}", id);
-        return productService.getProduct(id);
+        final var product = productService.getProduct(id);
+        return ResponseEntity.ok().body(product);
     }
 
     @GetMapping
-    public List<Product> getAll() {
+    public ResponseEntity<List<Product>> getAll() {
         log.info("GET ALL PRODUCTS");
-        return productService.getAllProducts();
+        final var listProducts = productService.getAllProducts();
+        return ResponseEntity.ok().body(listProducts);
     }
 
     @PatchMapping("/{id}")
-    public Product patch(@PathVariable Long id,
+    public ResponseEntity<Product> patch(@PathVariable Long id,
                          @Valid @RequestBody ProductPatchRequest request) {
         log.info("PATCH PRODUCT ID: {}, DATA: {}", id, request);
-        return productService.patchProduct(id, request);
+        final var product = productService.getProduct(id);
+        return ResponseEntity.ok().body(product);
     }
 
     @DeleteMapping("/{id}")

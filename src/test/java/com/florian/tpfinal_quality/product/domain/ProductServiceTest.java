@@ -13,6 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
+import static com.florian.tpfinal_quality.product.domain.ProductFakes.createProduct;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -38,15 +39,7 @@ class ProductServiceTest {
                 1L
         );
 
-        Product savedProduct = Product.builder()
-                .id(1L)
-                .title("Laptop")
-                .description("High performance laptop")
-                .price(new BigDecimal("1500.00"))
-                .promoPrice(new BigDecimal("1200.00"))
-                .stock(10)
-                .categoryId(1L)
-                .build();
+        Product savedProduct = createProduct(1L, "Laptop", "High performance laptop", new BigDecimal("1500.00"), 1L, 10);
 
         when(productRepository.save(any(Product.class))).thenReturn(savedProduct);
 
@@ -64,14 +57,7 @@ class ProductServiceTest {
     @Test
     void getProduct_ShouldReturnProduct_WhenProductExists() {
         // Given
-        Product product = Product.builder()
-                .id(1L)
-                .title("Laptop")
-                .description("High performance laptop")
-                .price(new BigDecimal("1500.00"))
-                .stock(10)
-                .categoryId(1L)
-                .build();
+        Product product = createProduct(1L, "Laptop", "High performance laptop", new BigDecimal("1500.00"), 1L, 10);
 
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
 
@@ -103,9 +89,9 @@ class ProductServiceTest {
     @Test
     void getAllProducts_ShouldReturnAllProducts() {
         // Given
-        List<Product> products = Arrays.asList(
-                Product.builder().id(1L).title("Laptop").description("Desc1").price(new BigDecimal("1500")).stock(10).categoryId(1L).build(),
-                Product.builder().id(2L).title("Mouse").description("Desc2").price(new BigDecimal("25")).stock(50).categoryId(1L).build()
+        List<Product> products = List.of(
+                createProduct(1L, "Laptop", "Desc1", new BigDecimal("1500"), 1L, 10),
+                createProduct(2L, "Mouse", "Desc2", new BigDecimal("25"), 1L, 10)
         );
 
         when(productRepository.findAll()).thenReturn(products);
@@ -124,26 +110,11 @@ class ProductServiceTest {
     @Test
     void patchProduct_ShouldUpdateOnlyProvidedFields() {
         // Given
-        Product existingProduct = Product.builder()
-                .id(1L)
-                .title("Laptop")
-                .description("Old description")
-                .price(new BigDecimal("1500.00"))
-                .stock(10)
-                .categoryId(1L)
-                .build();
+        Product existingProduct = createProduct(1L, "Laptop", "Old description", new BigDecimal("1500.00"), 1L, 10);
+        Product updatedProduct = createProduct(1L, "Laptop", "Old description", new BigDecimal("1500.00"), 1L, 20);
 
         ProductPatchRequest request = new ProductPatchRequest();
         request.setStock(20);
-
-        Product updatedProduct = Product.builder()
-                .id(1L)
-                .title("Laptop")
-                .description("Old description")
-                .price(new BigDecimal("1500.00"))
-                .stock(20)
-                .categoryId(1L)
-                .build();
 
         when(productRepository.findById(1L)).thenReturn(Optional.of(existingProduct));
         when(productRepository.save(any(Product.class))).thenReturn(updatedProduct);
@@ -181,14 +152,7 @@ class ProductServiceTest {
     @Test
     void deleteProduct_ShouldDeleteProduct_WhenProductExists() {
         // Given
-        Product product = Product.builder()
-                .id(1L)
-                .title("Laptop")
-                .description("Desc")
-                .price(new BigDecimal("1500"))
-                .stock(10)
-                .categoryId(1L)
-                .build();
+        Product product = createProduct(1L, "Laptop", "Desc", new BigDecimal("1500"), 1L, 10);
 
         when(productRepository.findById(1L)).thenReturn(Optional.of(product));
         doNothing().when(productRepository).deleteById(1L);
@@ -217,4 +181,3 @@ class ProductServiceTest {
         verify(productRepository, never()).deleteById(any());
     }
 }
-
